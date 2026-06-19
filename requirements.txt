@@ -1,0 +1,16 @@
+# Data handling
+pandas==2.3.3
+numpy==2.2.6
+
+# Data visualization
+matplotlib==3.10.3
+seaborn==0.13.2
+
+# Statistical analysis
+scipy==1.15.3
+
+# Database connection
+SQLAlchemy==2.0.49
+
+# Jupyter notebook kernel
+ipykernel==7.2.0
