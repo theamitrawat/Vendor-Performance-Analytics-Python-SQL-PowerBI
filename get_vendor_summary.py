@@ -25,7 +25,29 @@ if not logger.handlers:
 
 
 def create_vendor_summary(conn):
-    """this function will merge the different tables to get the overall vendor summary and adding new columns in the resultant data"""
+    """
+    Builds the vendor sales summary by joining purchases, purchase_prices,
+    sales, and vendor_invoice tables.
+
+    The query does three things:
+    - FreightSummary: totals up freight cost per vendor from vendor_invoice
+    - PurchaseSummary: aggregates purchase quantity and dollars per vendor/brand,
+      joined with purchase_prices to get the actual selling price and volume
+    - SalesSummary: totals up sales quantity, dollars, and excise tax per vendor/brand
+
+    Then it joins all three together so each row is one vendor-brand combination
+    with all the financial metrics in one place. Results are ordered by total
+    purchase dollars descending so the biggest vendors show up first.
+
+    Args:
+        conn: sqlite3 database connection
+
+    Returns:
+        DataFrame with columns: VendorNumber, VendorName, Brand, Description,
+        PurchasePrice, ActualPrice, Volume, TotalPurchaseQuantity,
+        TotalPurchaseDollars, TotalSalesQuantity, TotalSalesDollars,
+        TotalSalesPrice, TotalExciseTax, FreightCost
+    """
     Vendor_Sales_Summary = pd.read_sql_query("""WITH 
     FreightSummary AS (
         SELECT
@@ -90,11 +112,28 @@ def create_vendor_summary(conn):
     return Vendor_Sales_Summary
 
 def clean_data(df):
-    """this function will clean the data"""
+    """
+    Cleans the vendor summary DataFrame and adds derived KPI columns.
+
+    Steps:
+    - Converts Volume to float (comes in as object/string from SQLite)
+    - Fills missing values with 0 — this assumes that if a vendor-brand combo
+      has no sales record it means zero sales happened (not that data is missing).
+      This is a simplification and may affect margin calculations for low-volume products.
+    - Strips leading/trailing whitespace from VendorName and Description
+    - Adds GrossProfit, ProfitMargin, StockTurnover, SalesToPurchaseRatio
+
+    Args:
+        df: raw DataFrame from create_vendor_summary()
+
+    Returns:
+        Cleaned DataFrame with 4 additional KPI columns
+    """
     # changing datatype to float
     df['Volume'] = df['Volume'].astype('float')
 
     # filling missing value with 0
+    # assumption: missing sales = no sales occurred for that vendor-brand combo
     df.fillna(0, inplace=True)
 
     # removing spaces from categorical columns

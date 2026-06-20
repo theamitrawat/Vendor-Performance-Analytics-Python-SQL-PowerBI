@@ -66,9 +66,6 @@ def ingest_db(df, table_name, conn):
     logger.info("%s table loaded with %s rows", table_name, len(df))
 
 
-ingestion_db = ingest_db
-
-
 def load_row_data():
     """Load all CSV files from the Data folder into the database."""
     # Record the starting time of the complete process
