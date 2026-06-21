@@ -4,7 +4,8 @@ This project analyzes vendor, brand, purchasing, sales, freight, and inventory d
 
 ## Dashboard Preview
 
-![Vendor Performance Dashboard](assets/vendor-performance-dashboard.png)
+<img width="1429" height="804" alt="image" src="https://github.com/user-attachments/assets/998fc78e-f71a-4de8-8798-aa953a671d80" />
+
 
 ## Business Questions
 
