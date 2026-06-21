@@ -1,106 +1,127 @@
 # Vendor Performance Analytics
 
-A data analytics project that analyzes vendor and product performance for a retail liquor distribution business. Built using Python, SQL (SQLite), and Power BI.
+This project analyzes vendor, brand, purchasing, sales, freight, and inventory data for a retail liquor distribution business. It uses Python and SQLite for the data pipeline and analysis, with a Power BI dashboard for reporting.
 
----
+## Dashboard Preview
 
-## What this project does
+![Vendor Performance Dashboard](assets/vendor-performance-dashboard.png)
 
-The goal was to answer a few business questions:
+## Business Questions
 
-- Which vendors and brands are the most profitable?
-- Are there products with high margins but low sales that could benefit from better promotion?
-- Does buying in bulk actually reduce unit cost?
-- Which vendors have slow-moving stock (low inventory turnover)?
-- How much capital is locked in unsold inventory?
+The analysis is focused on answering:
+
+- Which vendors and brands generate the most sales and profit?
+- Which products have high margins but low sales volume?
+- Does buying in bulk reduce unit purchase cost?
+- Which vendors have slow-moving stock or weak inventory turnover?
+- How much capital is tied up in unsold inventory?
 - Is there a statistically significant difference in profit margins between high-revenue and low-revenue vendors?
-
----
-
-## Data
-
-The raw data lives in the `Data/` folder as CSV files:
-
-| File | Description | Rows |
-|---|---|---|
-| `begin_inventory.csv` | Opening stock at start of period | ~206K |
-| `end_inventory.csv` | Closing stock at end of period | ~224K |
-| `purchase_prices.csv` | Product catalog with pricing | ~12K |
-| `vendor_invoice.csv` | Freight/shipping invoices per vendor | ~5.5K |
-
-Two additional large files (`purchases` and `sales`) are also loaded — these contain ~2.4M and ~12.8M rows respectively and are the main transaction tables.
-
----
 
 ## Project Structure
 
+```text
+.
+|-- Data/
+|   |-- begin_inventory.csv
+|   |-- end_inventory.csv
+|   |-- purchase_prices.csv
+|   `-- vendor_invoice.csv
+|-- notebook/
+|   |-- vendor_data_ingestion.ipynb
+|   |-- EDA.ipynb
+|   `-- vendor_performance_analysis.ipynb
+|-- vendor_data_ingestion.py
+|-- get_vendor_summary.py
+|-- requirements.txt
+|-- assets/
+|   `-- vendor-performance-dashboard.png
+|-- Vendor Performance Dashboard.pbix
+|-- Vendor_Performance_Analysis_Business_Problem.pdf
+`-- README.md
 ```
-├── Data/                          # Raw CSV files
-├── notebook/
-│   ├── vendor_data_ingestion.ipynb    # Step 1: Load CSVs into SQLite
-│   ├── EDA.ipynb                      # Step 2: Explore the raw tables
-│   └── vendor_performance_analysis.ipynb  # Step 3: Main analysis
-├── vendor_data_ingestion.py       # Script version of the ingestion step
-├── get_vendor_summary.py          # Builds the aggregated summary table
-├── inventory.db                   # SQLite database (generated)
-├── logs/                          # Log files from ingestion and summary steps
-└── requirements.txt
-```
 
----
+Generated files such as `inventory.db`, `logs/`, and `__pycache__/` are ignored by git.
 
-## How to run it
+## Data
 
-### 1. Install dependencies
+The tracked CSV files in `Data/` are:
+
+| File | Description | Rows |
+| --- | --- | ---: |
+| `begin_inventory.csv` | Opening inventory snapshot | 206,529 |
+| `end_inventory.csv` | Closing inventory snapshot | 224,489 |
+| `purchase_prices.csv` | Product, vendor, purchase price, and retail price details | 12,261 |
+| `vendor_invoice.csv` | Vendor-level freight invoice data | 5,543 |
+
+The local SQLite database used for the full analysis also contains two large transaction tables:
+
+| Table | Description | Rows |
+| --- | --- | ---: |
+| `purchases` | Purchase transactions | 2,372,474 |
+| `sales` | Sales transactions | 12,825,363 |
+
+These large transaction files are required to rebuild the full `vendor_sales_summary` table from scratch. If you clone or share this repository without `inventory.db`, add the missing `purchases.csv` and `sales.csv` files to `Data/` before running the ingestion step.
+
+## Workflow
+
+1. `vendor_data_ingestion.py` reads every CSV in `Data/` and writes each file to a same-named table in `inventory.db`.
+2. `get_vendor_summary.py` joins purchases, sales, purchase prices, and vendor invoice data.
+3. The script cleans the joined data and creates the `vendor_sales_summary` table.
+4. The analysis notebook uses the summary table for EDA, KPI calculations, statistical testing, and visualization.
+5. `Vendor Performance Dashboard.pbix` presents the final vendor performance dashboard in Power BI.
+
+## Setup
+
+Create and activate a virtual environment, then install dependencies:
 
 ```bash
+python -m venv .venv
+.venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-### 2. Load the data into SQLite
+## How to Run
+
+Load the CSV files into SQLite:
 
 ```bash
 python vendor_data_ingestion.py
 ```
 
-This reads all CSV files from the `Data/` folder and loads them into `inventory.db`. Takes around 5-6 minutes because of the large sales table.
-
-### 3. Build the vendor summary table
+Build the cleaned vendor summary table:
 
 ```bash
 python get_vendor_summary.py
 ```
 
-This runs a multi-table SQL query to join purchases, sales, and invoice data, then writes the result as `vendor_sales_summary` in the database.
+Run the notebook analysis by opening `notebook/vendor_performance_analysis.ipynb` in Jupyter, VS Code, or another notebook environment.
 
-### 4. Run the analysis
+Open the Power BI dashboard:
 
-Open `notebook/vendor_performance_analysis.ipynb` in Jupyter and run all cells.
+```text
+Vendor Performance Dashboard.pbix
+```
 
----
-
-## Key metrics computed
+## Key Metrics
 
 | Metric | Formula |
-|---|---|
-| GrossProfit | TotalSalesDollars - TotalPurchaseDollars |
-| ProfitMargin | (GrossProfit / TotalSalesDollars) × 100 |
-| StockTurnover | TotalSalesQuantity / TotalPurchaseQuantity |
-| SalesToPurchaseRatio | TotalSalesDollars / TotalPurchaseDollars |
+| --- | --- |
+| `GrossProfit` | `TotalSalesDollars - TotalPurchaseDollars` |
+| `ProfitMargin` | `(GrossProfit / TotalSalesDollars) * 100` |
+| `StockTurnover` | `TotalSalesQuantity / TotalPurchaseQuantity` |
+| `SalesToPurchaseRatio` | `TotalSalesDollars / TotalPurchaseDollars` |
 
----
+## Tech Stack
 
-## Tech stack
+- Python: pandas, numpy, SQLAlchemy
+- SQL: SQLite
+- Visualization: matplotlib, seaborn, Power BI
+- Statistics: scipy
+- Notebook environment: Jupyter / ipykernel
 
-- **Python** — pandas, SQLAlchemy, matplotlib, seaborn, scipy
-- **SQL** — SQLite with CTEs for the aggregation logic
-- **Power BI** — dashboard connecting to the SQLite database
-- **Jupyter Notebooks** — for interactive EDA and analysis
+## Notes and Limitations
 
----
-
-## A few notes / known limitations
-
-- Missing sales values are filled with 0, which assumes no sales = zero revenue. This can distort margin calculations for products that genuinely have missing data.
-- FreightCost is assigned at the vendor level (same value for all products of a vendor), so it doesn't reflect actual per-product shipping cost.
-- The dataset covers a single year (2024).
+- Missing values are filled with `0` in the summary table. For sales columns, this assumes that missing sales records mean no sales occurred.
+- Freight cost is aggregated at the vendor level, so it is not a precise per-product shipping cost.
+- `purchases` and `sales` are very large compared with the tracked CSV files. Keep them out of git unless you use a large-file storage strategy.
+- The Power BI file expects the local data model or database connection to be available on the machine where it is opened.
